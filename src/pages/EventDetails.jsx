@@ -13,6 +13,22 @@ import {
 export default function EventDetails({ experience, onBack, onProceed }) {
   const [selectedAddOns, setSelectedAddOns] = useState([]);
 
+  if (!experience) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center">
+        <p className="text-slate-600 mb-4">
+          Event details could not be loaded.
+        </p>
+        <button
+          onClick={onBack}
+          className="bg-orange-500 hover:bg-orange-600 text-white font-semibold px-5 py-2.5 rounded-xl transition cursor-pointer"
+        >
+          Go Back
+        </button>
+      </div>
+    );
+  }
+
   const toggleAddOn = (addOn) => {
     setSelectedAddOns((prev) =>
       prev.some((item) => item.id === addOn.id)
@@ -21,8 +37,16 @@ export default function EventDetails({ experience, onBack, onProceed }) {
     );
   };
 
-  const addOnsTotal = selectedAddOns.reduce((sum, item) => sum + item.price, 0);
-  const grandTotal = experience.price + addOnsTotal;
+  const basePrice = experience.price || 0;
+  const addOnsTotal = selectedAddOns.reduce(
+    (sum, item) => sum + (item.price || 0),
+    0
+  );
+  const grandTotal = basePrice + addOnsTotal;
+
+  const includedList = experience?.included || [];
+  const requirementsList = experience?.requirements || [];
+  const addOnsList = experience?.addOns || [];
 
   return (
     <div className="min-h-screen bg-slate-50 pb-28">
@@ -91,7 +115,7 @@ export default function EventDetails({ experience, onBack, onProceed }) {
             <div className="pt-2 border-t border-slate-100">
               <span className="text-xs text-slate-500">Base Package Price</span>
               <p className="text-3xl font-bold text-slate-900">
-                ₹{experience.price.toLocaleString("en-IN")}
+                ₹{basePrice.toLocaleString("en-IN")}
               </p>
             </div>
           </div>
@@ -105,7 +129,7 @@ export default function EventDetails({ experience, onBack, onProceed }) {
               What's Included
             </h2>
             <ul className="space-y-2.5 text-sm text-slate-700">
-              {experience.included.map((item, idx) => (
+              {includedList.map((item, idx) => (
                 <li key={idx} className="flex items-start gap-2">
                   <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                   <span>{item}</span>
@@ -120,7 +144,7 @@ export default function EventDetails({ experience, onBack, onProceed }) {
               Customer Requirements
             </h2>
             <ul className="space-y-2.5 text-sm text-slate-700">
-              {experience.requirements.map((req, idx) => (
+              {requirementsList.map((req, idx) => (
                 <li key={idx} className="flex items-start gap-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0 mt-2" />
                   <span>{req}</span>
@@ -131,55 +155,59 @@ export default function EventDetails({ experience, onBack, onProceed }) {
         </div>
 
         {/* Interactive Add-Ons */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <div className="mb-4">
-            <h2 className="font-bold text-slate-900 text-lg">
-              Customize with Add-Ons
-            </h2>
-            <p className="text-sm text-slate-500">
-              Select extras to upgrade your experience at home
-            </p>
-          </div>
+        {addOnsList.length > 0 && (
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div className="mb-4">
+              <h2 className="font-bold text-slate-900 text-lg">
+                Customize with Add-Ons
+              </h2>
+              <p className="text-sm text-slate-500">
+                Select extras to upgrade your experience at home
+              </p>
+            </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {experience.addOns.map((addOn) => {
-              const isSelected = selectedAddOns.some((a) => a.id === addOn.id);
-              return (
-                <button
-                  key={addOn.id}
-                  onClick={() => toggleAddOn(addOn)}
-                  className={`flex items-center justify-between p-3.5 rounded-xl border text-left transition cursor-pointer ${
-                    isSelected
-                      ? "border-orange-500 bg-orange-50/60 ring-1 ring-orange-500"
-                      : "border-slate-200 hover:border-slate-300 bg-white"
-                  }`}
-                >
-                  <div>
-                    <p className="font-semibold text-slate-900 text-sm">
-                      {addOn.name}
-                    </p>
-                    <p className="text-xs font-medium text-slate-600 mt-0.5">
-                      +₹{addOn.price.toLocaleString("en-IN")}
-                    </p>
-                  </div>
-                  <div
-                    className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {addOnsList.map((addOn) => {
+                const isSelected = selectedAddOns.some(
+                  (a) => a.id === addOn.id
+                );
+                return (
+                  <button
+                    key={addOn.id}
+                    onClick={() => toggleAddOn(addOn)}
+                    className={`flex items-center justify-between p-3.5 rounded-xl border text-left transition cursor-pointer ${
                       isSelected
-                        ? "bg-orange-500 text-white"
-                        : "bg-slate-100 text-slate-600"
+                        ? "border-orange-500 bg-orange-50/60 ring-1 ring-orange-500"
+                        : "border-slate-200 hover:border-slate-300 bg-white"
                     }`}
                   >
-                    {isSelected ? (
-                      <Check className="w-4 h-4" />
-                    ) : (
-                      <Plus className="w-4 h-4" />
-                    )}
-                  </div>
-                </button>
-              );
-            })}
+                    <div>
+                      <p className="font-semibold text-slate-900 text-sm">
+                        {addOn.name}
+                      </p>
+                      <p className="text-xs font-medium text-slate-600 mt-0.5">
+                        +₹{(addOn.price || 0).toLocaleString("en-IN")}
+                      </p>
+                    </div>
+                    <div
+                      className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
+                        isSelected
+                          ? "bg-orange-500 text-white"
+                          : "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {isSelected ? (
+                        <Check className="w-4 h-4" />
+                      ) : (
+                        <Plus className="w-4 h-4" />
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        )}
       </main>
 
       {/* Sticky Bottom Checkout Bar */}
