@@ -1,12 +1,6 @@
-const nodemailer = require("nodemailer");
+const { Resend } = require("resend");
 
-const transporter = nodemailer.createTransport({
-  service: "gmail",
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
-});
+const resend = new Resend(process.env.RESEND_API_KEY);
 
 async function sendConfirmationEmail(order) {
   if (!order.userEmail) return;
@@ -83,12 +77,20 @@ async function sendConfirmationEmail(order) {
     </div>
   `;
 
-  await transporter.sendMail({
-    from: `"HomeEvents" <${process.env.EMAIL_USER}>`,
+  const { error } = await resend.emails.send({
+    from: "HomeEvents <onboarding@resend.dev>",
     to: order.userEmail,
-    subject: `Booking Confirmed: ${order.experienceTitle} (${orderId})`,
+    subject: `Booking Confirmed: ${order.experienceTitle || "HomeEvents"} (${orderId})`,
     html,
   });
+
+  if (error) {
+    console.error("Email send failed:", error);
+    return false;
+  }
+
+  console.log("Confirmation email sent successfully to", order.userEmail);
+  return true;
 }
 
 module.exports = sendConfirmationEmail;
