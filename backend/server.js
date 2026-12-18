@@ -1,21 +1,21 @@
-
 require("dotenv").config();
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
 const bcrypt = require("bcryptjs");
+const crypto = require("crypto");
+const Razorpay = require("razorpay");
 const sendConfirmationEmail = require("./utils/sendConfirmationEmail");
 const User = require("./models/User");
 const Order = require("./models/Order");
 
 const app = express();
-const crypto = require("crypto");
-const Razorpay = require("razorpay");
 
 const razorpay = new Razorpay({
   key_id: process.env.RAZORPAY_KEY_ID,
   key_secret: process.env.RAZORPAY_KEY_SECRET,
 });
+
 app.use(cors());
 app.use(express.json());
 
@@ -101,6 +101,25 @@ app.put("/api/users/:id", async (req, res) => {
 });
 
 // --- ORDER ROUTES ---
+// Get all orders (filtered by userId for customers, or all orders for #admin)
+app.get("/api/orders", async (req, res) => {
+  try {
+    const filter = req.query.userId ? { userId: req.query.userId } : {};
+    const orders = await Order.find(filter).sort({ createdAt: -1 });
+
+    const formattedOrders = orders.map((order) => ({
+      ...order.toObject(),
+      id: order.orderId,
+      createdAt: new Date(order.createdAt).toLocaleString("en-IN"),
+    }));
+
+    res.json(formattedOrders);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// Create a new order
 app.post("/api/orders", async (req, res) => {
   try {
     const { id, createdAt, ...rest } = req.body;
@@ -123,20 +142,7 @@ app.post("/api/orders", async (req, res) => {
   }
 });
 
-app.post("/api/orders", async (req, res) => {
-  try {
-    const { id, createdAt, ...rest } = req.body;
-    const order = await Order.create({ orderId: id, ...rest });
-    res.status(201).json({
-      ...order.toObject(),
-      id: order.orderId,
-      createdAt: new Date(order.createdAt).toLocaleString("en-IN"),
-    });
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
-});
-
+// Update order status (for #admin)
 app.patch("/api/orders/:orderId/status", async (req, res) => {
   try {
     const { status } = req.body;
@@ -151,9 +157,7 @@ app.patch("/api/orders/:orderId/status", async (req, res) => {
   }
 });
 
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
-
+// --- RAZORPAY PAYMENT ROUTES ---
 // 1. Create a Razorpay order (locks the exact amount)
 app.post("/api/payment/create-order", async (req, res) => {
   try {
@@ -194,3 +198,6 @@ app.post("/api/payment/verify", (req, res) => {
     res.status(500).json({ verified: false, message: err.message });
   }
 });
+
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
