@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { X, User, Mail, Phone, Lock, LogIn, UserPlus } from "lucide-react";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = "https://home-events-backend.onrender.com/api";
 
 export default function AuthModal({ onClose, onAuthSuccess }) {
   const [mode, setMode] = useState("login"); // "login" | "register"

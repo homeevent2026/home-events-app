@@ -8,7 +8,7 @@ import {
   Loader2,
 } from "lucide-react";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = "https://home-events-backend.onrender.com/api";
 
 export default function Payment({ orderDraft, onBack, onPaymentComplete }) {
   const [method, setMethod] = useState("ONLINE"); // "ONLINE" | "COD"

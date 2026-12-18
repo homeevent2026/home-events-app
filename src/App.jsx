@@ -23,7 +23,7 @@ import HelpCentre from "./pages/HelpCentre";
 import Settings from "./pages/Settings";
 import Payment from "./pages/Payment";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = "https://home-events-backend.onrender.com/api";
 const SESSION_KEY = "home_events_current_user_v1";
 const STAFF_PIN = "2026";
 
