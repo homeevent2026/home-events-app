@@ -49,6 +49,7 @@ export default function Checkout({ bookingDraft, onBack, onConfirmOrder }) {
       total,
       status: "Order Received",
       ...form,
+      guests: Number(form.guests) || 1,
     };
     onConfirmOrder(order);
   };
@@ -133,31 +134,23 @@ export default function Checkout({ bookingDraft, onBack, onConfirmOrder }) {
 
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1 flex items-center gap-1">
-                  <Users className="w-3.5 h-3.5" /> Number of Guests
+                  <Users className="w-3.5 h-3.5" /> Number of Guests *
                 </label>
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setForm((p) => ({ ...p, guests: Math.max(1, p.guests - 1) }))
-                    }
-                    className="w-9 h-9 rounded-lg border border-slate-300 font-bold hover:bg-slate-100 cursor-pointer"
-                  >
-                    -
-                  </button>
-                  <span className="font-semibold text-slate-900 w-8 text-center">
-                    {form.guests}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setForm((p) => ({ ...p, guests: p.guests + 1 }))
-                    }
-                    className="w-9 h-9 rounded-lg border border-slate-300 font-bold hover:bg-slate-100 cursor-pointer"
-                  >
-                    +
-                  </button>
-                </div>
+                <input
+                  required
+                  type="number"
+                  min={1}
+                  name="guests"
+                  value={form.guests}
+                  onChange={(e) =>
+                    setForm((p) => ({
+                      ...p,
+                      guests: e.target.value === "" ? "" : Number(e.target.value),
+                    }))
+                  }
+                  placeholder="Enter number of guests"
+                  className="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+                />
               </div>
             </div>
 
