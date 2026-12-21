@@ -28,11 +28,23 @@ export default function Payment({ orderDraft, onBack, onPaymentComplete }) {
         return;
       }
 
-      // 1. Create order on backend
+      // 1. Send only IDs — backend fetches real price from MongoDB Atlas
+      const experienceId =
+        orderDraft.experienceId || orderDraft.experience?.id;
+      const addOnIds = Array.isArray(orderDraft.addOns)
+        ? orderDraft.addOns.map((a) => a.id).filter(Boolean)
+        : [];
+
+      if (!experienceId) {
+        setError("Missing experience ID. Please go back and select the event again.");
+        setProcessing(false);
+        return;
+      }
+
       const res = await fetch(`${API_URL}/payment/create-order`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount: orderDraft.total }),
+        body: JSON.stringify({ experienceId, addOnIds }),
       });
       const rzpOrder = await res.json();
 

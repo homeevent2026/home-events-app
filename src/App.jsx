@@ -11,7 +11,6 @@ import {
   HelpCircle,
   Settings as SettingsIcon,
 } from "lucide-react";
-import { CATEGORIES, EXPERIENCES } from "./data/experiences";
 import EventCard from "./components/EventCard";
 import HeroSlider from "./components/HeroSlider";
 import EventDetails from "./pages/EventDetails";
@@ -48,12 +47,36 @@ export default function App() {
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [pendingAction, setPendingAction] = useState(null);
 
+  // Catalog State (fetched from MongoDB Atlas)
+  const [categories, setCategories] = useState(["All"]);
+  const [experiences, setExperiences] = useState([]);
+  const [loadingExperiences, setLoadingExperiences] = useState(true);
+
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
   const [selectedExp, setSelectedExp] = useState(null);
   const [bookingDraft, setBookingDraft] = useState(null);
   const [paymentDraft, setPaymentDraft] = useState(null);
   const [orders, setOrders] = useState([]);
+
+  // Fetch experiences from MongoDB Atlas via backend
+  useEffect(() => {
+    const fetchExperiences = async () => {
+      try {
+        setLoadingExperiences(true);
+        const res = await fetch(`${API_URL}/experiences`);
+        if (!res.ok) throw new Error("Failed to load experiences");
+        const data = await res.json();
+        setCategories(data.categories || ["All"]);
+        setExperiences(data.experiences || []);
+      } catch (err) {
+        console.error("Failed to fetch experiences:", err);
+      } finally {
+        setLoadingExperiences(false);
+      }
+    };
+    fetchExperiences();
+  }, []);
 
   // Fetch orders from MongoDB Atlas
   const fetchOrders = useCallback(async () => {
@@ -313,7 +336,7 @@ export default function App() {
   }
 
   // --- CUSTOMER FLOW ---
-  const filtered = EXPERIENCES.filter((item) => {
+  const filtered = experiences.filter((item) => {
     const matchesCategory =
       activeCategory === "All" || item.category === activeCategory;
     const matchesSearch =
@@ -498,7 +521,7 @@ export default function App() {
       {activeTab === "home" && (
         <main className="max-w-6xl mx-auto px-4 py-5 space-y-6">
           <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
-            {CATEGORIES.map((cat) => (
+            {categories.map((cat) => (
               <button
                 key={cat}
                 onClick={() => setActiveCategory(cat)}
@@ -523,11 +546,19 @@ export default function App() {
                   : activeCategory}
               </h2>
               <span className="text-sm text-slate-500">
-                {filtered.length} {filtered.length === 1 ? "option" : "options"}
+                {loadingExperiences
+                  ? "Loading..."
+                  : `${filtered.length} ${
+                      filtered.length === 1 ? "option" : "options"
+                    }`}
               </span>
             </div>
 
-            {filtered.length === 0 ? (
+            {loadingExperiences ? (
+              <div className="bg-white rounded-xl border border-slate-200 p-10 text-center text-slate-500">
+                Loading experiences from server...
+              </div>
+            ) : filtered.length === 0 ? (
               <div className="bg-white rounded-xl border border-slate-200 p-10 text-center text-slate-500">
                 No experiences found for "{search}". Try searching "Home Theatre" or "Birthday".
               </div>

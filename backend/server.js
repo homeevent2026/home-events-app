@@ -8,7 +8,7 @@ const Razorpay = require("razorpay");
 const sendConfirmationEmail = require("./utils/sendConfirmationEmail");
 const User = require("./models/User");
 const Order = require("./models/Order");
-
+const Experience = require("./models/Experience");
 const app = express();
 
 const razorpay = new Razorpay({
@@ -196,6 +196,57 @@ app.post("/api/payment/verify", (req, res) => {
     }
   } catch (err) {
     res.status(500).json({ verified: false, message: err.message });
+  }
+});
+
+// --- EXPERIENCES / CATALOG ROUTES ---
+// Fetch all active events from MongoDB
+app.get("/api/experiences", async (req, res) => {
+  try {
+    const experiences = await Experience.find({ isActive: true }).sort({ createdAt: 1 });
+    const categories = ["All", ...new Set(experiences.map((item) => item.category))];
+    res.json({ categories, experiences });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// --- SECURE RAZORPAY CREATE ORDER (reads price from MongoDB) ---
+app.post("/api/payment/create-order", async (req, res) => {
+  try {
+    const { experienceId, addOnIds = [] } = req.body;
+
+    // 1. Fetch the real event from MongoDB
+    const exp = await Experience.findOne({ id: experienceId, isActive: true });
+    if (!exp) {
+      return res.status(400).json({ message: "Invalid experience selected." });
+    }
+
+    // 2. Calculate total using ONLY database prices
+    let serverTotal = exp.price;
+    if (Array.isArray(addOnIds)) {
+      for (const addOnId of addOnIds) {
+        const addOn = exp.addOns.find((a) => a.id === addOnId);
+        if (addOn) serverTotal += addOn.price;
+      }
+    }
+
+    // 3. Create Razorpay order with the locked amount
+    const options = {
+      amount: Math.round(serverTotal * 100), // convert INR to paise
+      currency: "INR",
+      receipt: `rcpt_${Date.now()}`,
+    };
+
+    const rzpOrder = await razorpay.orders.create(options);
+    res.json({
+      id: rzpOrder.id,
+      amount: rzpOrder.amount,
+      currency: rzpOrder.currency,
+      keyId: process.env.RAZORPAY_KEY_ID,
+    });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
   }
 });
 

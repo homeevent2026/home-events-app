@@ -8,7 +8,28 @@ import {
   ShieldCheck,
   Plus,
   Check,
+  Images,
+  PlayCircle,
+  Users,
+  MapPin,
 } from "lucide-react";
+
+function getYouTubeEmbedUrl(url) {
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname.includes("youtu.be")) {
+      return `https://www.youtube.com/embed/${parsed.pathname.slice(1)}`;
+    }
+    if (parsed.hostname.includes("youtube.com")) {
+      const v = parsed.searchParams.get("v");
+      if (v) return `https://www.youtube.com/embed/${v}`;
+      if (parsed.pathname.includes("/embed/")) return url;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
 
 export default function EventDetails({ experience, onBack, onProceed }) {
   const [selectedAddOns, setSelectedAddOns] = useState([]);
@@ -44,9 +65,12 @@ export default function EventDetails({ experience, onBack, onProceed }) {
   );
   const grandTotal = basePrice + addOnsTotal;
 
-  const includedList = experience?.included || [];
+  // Supports both `includes` (from MongoDB) and `included` (legacy)
+  const includedList = experience?.includes || experience?.included || [];
   const requirementsList = experience?.requirements || [];
   const addOnsList = experience?.addOns || [];
+  const decorationPhotos = experience?.decorationPhotos || [];
+  const decorationVideos = experience?.decorationVideos || [];
 
   return (
     <div className="min-h-screen bg-slate-50 pb-28">
@@ -92,6 +116,16 @@ export default function EventDetails({ experience, onBack, onProceed }) {
               <span className="inline-flex items-center gap-1 text-slate-600 bg-slate-100 px-2.5 py-1 rounded-md">
                 <Clock className="w-3.5 h-3.5" /> {experience.duration}
               </span>
+              {experience.maxGuests && (
+                <span className="inline-flex items-center gap-1 text-slate-600 bg-slate-100 px-2.5 py-1 rounded-md">
+                  <Users className="w-3.5 h-3.5" /> Up to {experience.maxGuests} guests
+                </span>
+              )}
+              {experience.spaceType && (
+                <span className="inline-flex items-center gap-1 text-slate-600 bg-slate-100 px-2.5 py-1 rounded-md">
+                  <MapPin className="w-3.5 h-3.5" /> {experience.spaceType}
+                </span>
+              )}
             </div>
 
             <h1 className="text-2xl md:text-3xl font-bold text-slate-900 leading-tight">
@@ -122,37 +156,110 @@ export default function EventDetails({ experience, onBack, onProceed }) {
         </div>
 
         {/* What's Included & Requirements */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div
+          className={`grid grid-cols-1 ${
+            requirementsList.length > 0 ? "md:grid-cols-2" : ""
+          } gap-4`}
+        >
           <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
             <h2 className="font-bold text-slate-900 mb-3 flex items-center gap-2">
               <CheckCircle2 className="w-5 h-5 text-emerald-600" />
               What's Included
             </h2>
-            <ul className="space-y-2.5 text-sm text-slate-700">
-              {includedList.map((item, idx) => (
-                <li key={idx} className="flex items-start gap-2">
-                  <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
+            {includedList.length > 0 ? (
+              <ul className="space-y-2.5 text-sm text-slate-700">
+                {includedList.map((item, idx) => (
+                  <li key={idx} className="flex items-start gap-2">
+                    <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-slate-500">
+                Standard setup and teardown included.
+              </p>
+            )}
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-            <h2 className="font-bold text-slate-900 mb-3 flex items-center gap-2">
-              <AlertCircle className="w-5 h-5 text-amber-500" />
-              Customer Requirements
-            </h2>
-            <ul className="space-y-2.5 text-sm text-slate-700">
-              {requirementsList.map((req, idx) => (
-                <li key={idx} className="flex items-start gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0 mt-2" />
-                  <span>{req}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+          {requirementsList.length > 0 && (
+            <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+              <h2 className="font-bold text-slate-900 mb-3 flex items-center gap-2">
+                <AlertCircle className="w-5 h-5 text-amber-500" />
+                Customer Requirements
+              </h2>
+              <ul className="space-y-2.5 text-sm text-slate-700">
+                {requirementsList.map((req, idx) => (
+                  <li key={idx} className="flex items-start gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0 mt-2" />
+                    <span>{req}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
+
+        {/* Decoration Photos Gallery (from MongoDB) */}
+        {decorationPhotos.length > 0 && (
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <h2 className="font-bold text-slate-900 flex items-center gap-2">
+              <Images className="w-5 h-5 text-orange-500" />
+              Decoration Photos
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+              {decorationPhotos.map((photoUrl, idx) => (
+                <div
+                  key={idx}
+                  className="aspect-[4/3] rounded-xl overflow-hidden bg-slate-100 border border-slate-200"
+                >
+                  <img
+                    src={photoUrl}
+                    alt={`${experience.title} decoration ${idx + 1}`}
+                    className="w-full h-full object-cover hover:scale-105 transition duration-300"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Decoration Videos Gallery (from MongoDB) */}
+        {decorationVideos.length > 0 && (
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <h2 className="font-bold text-slate-900 flex items-center gap-2">
+              <PlayCircle className="w-5 h-5 text-orange-500" />
+              Setup Preview Videos
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {decorationVideos.map((videoUrl, idx) => {
+                const ytEmbed = getYouTubeEmbedUrl(videoUrl);
+                return (
+                  <div
+                    key={idx}
+                    className="rounded-xl overflow-hidden bg-slate-900 border border-slate-200"
+                  >
+                    {ytEmbed ? (
+                      <iframe
+                        src={ytEmbed}
+                        title={`${experience.title} video ${idx + 1}`}
+                        className="w-full aspect-video"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                      />
+                    ) : (
+                      <video
+                        controls
+                        src={videoUrl}
+                        className="w-full aspect-video object-cover"
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Interactive Add-Ons */}
         {addOnsList.length > 0 && (
