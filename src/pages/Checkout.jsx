@@ -40,10 +40,11 @@ export default function Checkout({ bookingDraft, onBack, onConfirmOrder }) {
     const order = {
       id: `EVT-${Math.floor(1000 + Math.random() * 9000)}`,
       createdAt: new Date().toLocaleString("en-IN"),
+      experienceId: experience.id,
       experienceTitle: experience.title,
       category: experience.category,
       image: experience.image,
-      included: experience.included,
+      included: experience.includes || experience.included || [],
       addOns,
       total,
       status: "Order Received",
