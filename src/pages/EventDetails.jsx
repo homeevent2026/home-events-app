@@ -12,6 +12,9 @@ import {
   PlayCircle,
   Users,
   MapPin,
+  X,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 
 function getYouTubeEmbedUrl(url) {
@@ -33,6 +36,7 @@ function getYouTubeEmbedUrl(url) {
 
 export default function EventDetails({ experience, onBack, onProceed }) {
   const [selectedAddOns, setSelectedAddOns] = useState([]);
+  const [lightboxIndex, setLightboxIndex] = useState(null);
 
   if (!experience) {
     return (
@@ -71,6 +75,20 @@ export default function EventDetails({ experience, onBack, onProceed }) {
   const addOnsList = experience?.addOns || [];
   const decorationPhotos = experience?.decorationPhotos || [];
   const decorationVideos = experience?.decorationVideos || [];
+
+  const handlePrevPhoto = (e) => {
+    e.stopPropagation();
+    setLightboxIndex((prev) =>
+      prev === 0 ? decorationPhotos.length - 1 : prev - 1
+    );
+  };
+
+  const handleNextPhoto = (e) => {
+    e.stopPropagation();
+    setLightboxIndex((prev) =>
+      prev === decorationPhotos.length - 1 ? 0 : prev + 1
+    );
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 pb-28">
@@ -200,7 +218,7 @@ export default function EventDetails({ experience, onBack, onProceed }) {
           )}
         </div>
 
-        {/* Decoration Photos Gallery (from MongoDB) */}
+        {/* Decoration Photos Gallery (click to enlarge) */}
         {decorationPhotos.length > 0 && (
           <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
             <h2 className="font-bold text-slate-900 flex items-center gap-2">
@@ -209,16 +227,18 @@ export default function EventDetails({ experience, onBack, onProceed }) {
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
               {decorationPhotos.map((photoUrl, idx) => (
-                <div
+                <button
+                  type="button"
                   key={idx}
-                  className="aspect-[4/3] rounded-xl overflow-hidden bg-slate-100 border border-slate-200"
+                  onClick={() => setLightboxIndex(idx)}
+                  className="aspect-[4/3] rounded-xl overflow-hidden bg-slate-100 border border-slate-200 cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-orange-500"
                 >
                   <img
                     src={photoUrl}
                     alt={`${experience.title} decoration ${idx + 1}`}
                     className="w-full h-full object-cover hover:scale-105 transition duration-300"
                   />
-                </div>
+                </button>
               ))}
             </div>
           </div>
@@ -316,6 +336,52 @@ export default function EventDetails({ experience, onBack, onProceed }) {
           </div>
         )}
       </main>
+
+      {/* Fullscreen Lightbox Modal */}
+      {lightboxIndex !== null && decorationPhotos[lightboxIndex] && (
+        <div
+          onClick={() => setLightboxIndex(null)}
+          className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxIndex(null)}
+            className="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+            aria-label="Close image"
+          >
+            <X className="w-6 h-6" />
+          </button>
+
+          {decorationPhotos.length > 1 && (
+            <button
+              type="button"
+              onClick={handlePrevPhoto}
+              className="absolute left-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+              aria-label="Previous photo"
+            >
+              <ChevronLeft className="w-6 h-6" />
+            </button>
+          )}
+
+          <img
+            src={decorationPhotos[lightboxIndex]}
+            alt={`${experience.title} decoration ${lightboxIndex + 1}`}
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-full max-h-[85vh] object-contain rounded-lg shadow-2xl"
+          />
+
+          {decorationPhotos.length > 1 && (
+            <button
+              type="button"
+              onClick={handleNextPhoto}
+              className="absolute right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+              aria-label="Next photo"
+            >
+              <ChevronRight className="w-6 h-6" />
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Sticky Bottom Checkout Bar */}
       <div className="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 px-4 py-3 shadow-lg z-40">
